@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>淮海车辙 · 去时送粮，回时送你</title>
+  <meta name="description" content="一九四八年冬，淮海支前路。推起独轮车，走一趟送粮与护送伤员的来回。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23a32a18' cx='16' cy='16' r='16'/%3E%3Cpath stroke='%23ffe5bc' stroke-width='2' fill='none' d='M5 16a11 11 0 1 0 22 0a11 11 0 1 0-22 0M16 5v22M5 16h22M8 8l16 16M8 24 24 8'/%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="art/cover.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" aria-label="淮海车辙" tabindex="-1">
+  <div id="play">
+    <section id="cover" aria-label="封面">
+      <h1 class="sr">淮海车辙</h1>
+      <p class="date">一九四八年冬 · 淮海战役</p>
+      <p class="motto">去时送粮，回时送你</p>
+      <button id="start" class="brush">开始游戏<i data-icon="arrow"></i></button>
+      <button id="note"><i data-icon="book"></i>支前手记</button>
+    </section>
+
+    <section id="load" hidden aria-label="第一章 装车">
+      <p class="chapter">第一章　村口</p>
+      <h2>装车</h2>
+      <p class="story">“孩子，左右要放匀，<br>　车才推得稳。”</p>
+      <p id="instruction">把四袋粮分到车两侧。</p>
+      <div id="cargo"></div>
+      <div id="beds">
+        <button class="bed" data-side="0"><span>左　0 斤</span></button>
+        <button class="bed" data-side="1"><span>右　0 斤</span></button>
+      </div>
+      <p id="loadHint" role="status">点粮袋，再点车板　·　可拖动</p>
+      <button id="depart" class="brush" hidden>推车出发<i data-icon="arrow"></i></button>
+      <button id="repack" hidden>重新装车</button>
+    </section>
+
+    <section id="road" hidden aria-label="支前路">
+      <canvas width="1440" height="810" id="world" aria-label="支前队伍沿着积雪的乡间土路行进"></canvas>
+      <h2 id="leg" class="brush dark"></h2>
+      <div id="route" role="progressbar" aria-label="行程" aria-valuemin="0" aria-valuemax="100">
+        <span id="from"></span><div class="track"><div id="fill"></div><i></i><i></i><i></i><b></b></div><span id="to"></span>
+      </div>
+      <div id="subtitle" hidden aria-live="polite"></div>
+      <div id="foot">
+        <p id="feeling" role="status"></p>
+        <p id="guide">按住推车，松开减速</p>
+        <button class="brush" id="slow" aria-label="按住慢行，快捷键 Shift">慢　行</button>
+        <button class="brush" id="drive" aria-label="按住推车，快捷键 空格">推　车<i data-icon="arrow"></i></button>
+      </div>
+      <div id="lay" hidden>
+        <p id="layHint">把木板放到缺口上</p>
+        <button id="place" aria-label="铺下一块木板"><span>落板</span></button>
+      </div>
+    </section>
+
+    <section id="station" hidden aria-label="第三章 托付">
+      <p class="chapter">第三章　粮站</p>
+      <h2>托付</h2>
+      <p class="story" role="status"></p>
+      <button id="take" class="brush">接过棉被<i data-icon="arrow"></i></button>
+      <button id="quilt" hidden><span>按住，铺平棉被</span></button>
+    </section>
+
+    <section id="end" hidden aria-label="尾声 万千车辙">
+      <p class="chapter">尾声　支前路</p>
+      <h2>万千车辙</h2>
+      <p class="story">天亮了，他到了救护站。<br>你推着空车往回走，<br>又一队乡亲迎面而来。</p>
+      <div id="trace">
+        <button id="bamboo" aria-label="沿竹竿向右划动，或点击、按回车读往事">
+          <b></b><b></b><b></b><b></b><strong>› › ›</strong><span>莱阳　　临沂　　徐州　　宿县</span>
+        </button>
+        <p>从左向右划过竹竿，读一段往事</p>
+      </div>
+      <div id="after" hidden>
+        <p id="memory"></p>
+        <p class="history">支前民工唐和恩把走过的村镇名<br>刻在一根竹竿上。那根竹竿上，<br>密密地刻着八十八个地名。</p>
+        <p class="dedication">谨以此作，致敬淮海战役支前群众<br>纪念中国人民解放军建军一百周年</p>
+        <button id="again" class="brush">再走一趟</button>
+        <button id="home">回到封面</button>
+      </div>
+    </section>
+    <nav aria-label="游戏设置">
+      <button id="soundBtn" aria-label="关闭声音"></button>
+      <button id="full" aria-label="全屏"></button>
+      <button id="pause" aria-label="暂停" title="暂停 Esc" hidden><i data-icon="pause"></i></button>
+    </nav>
+    <p id="toast" role="status" hidden></p>
+  </div>
+  <div id="overlay" hidden>
+    <article role="dialog" aria-modal="true" aria-labelledby="question" aria-describedby="description">
+      <h2 id="question"></h2>
+      <p id="description"></p>
+      <div id="choices"></div>
+    </article>
+  </div>
+  <div id="curtain" hidden>翻开下一幅画卷…</div>
+</main>
+<noscript>请在浏览器中启用 JavaScript 后开始游戏。</noscript>
+<script src="audio.js"></script>
+<script src="cart.js"></script>
+<script src="road.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
