@@ -1,9 +1,12 @@
 /* 淮海车辙 · 冬路。地标按实际路程排布，日行和夜归共用同一张路线图。 */
 (() => {
   'use strict';
-  const W=1440, H=810, floor=632, length=8400, ditch=4270;
+  const W=1440, H=810, length=8400, ditch=4270;
+  const laneY=lane=>616+50*lane;
+  const markers=[1110,2640,3920,4570,5290,6980];
+  const tufts=[1080,1970,2520,3360,3870,4590,4970,5900,6810,7310];
   const {sin,cos,abs,min,max,floor:trunc,PI}=Math;
-  const rocks=[1530,3060,5740,7390], stamps=new Map();
+  const motion=new WeakMap(), stamps=new Map();
   const ink='#101e27', umber='#754127', earth='#ae6536', wheat='#e0a55d',
     ivory='#ffedc7', blue='#4a6573', mist='#b0c0bb';
   const snow=night=>night?'#e7ddc9':'#fff4dc';
@@ -26,16 +29,25 @@
   function place(x,y,xScale=1,yScale=xScale) {
     g.save();g.translate(x,y);g.scale(xScale,yScale);
   }
-  // Cache only static pen strokes. No readback from the illustrations is required.
-  function print(key,x,y,w,h,draw) {
-    if (!stamps.has(key)) {
-      const prev=g, layer=document.createElement('canvas');
-      layer.width=Math.ceil(w*1.25);layer.height=Math.ceil(h*1.25);
-      g=layer.getContext('2d');g.scale(layer.width/w,layer.height/h);
-      g.translate(-x,-y);g.lineJoin='round';g.lineCap='round';
-      draw();g=prev;stamps.set(key,layer);
-    }
-    g.drawImage(stamps.get(key),x,y,w,h);
+  // Only the fixed artwork is cached. The map has one entry per plate, never per frame.
+  function register(key,x,y,w,h,draw,scale=1.25) {
+    const block={x,y,w,h,draw,scale,image:null};
+    stamps.set(key,block);
+  }
+  function bake(block) {
+    if(block.image)return;
+    const {x,y,w,h,draw,scale}=block, outer=g;
+    const image=document.createElement('canvas');
+    image.width=Math.ceil(w*scale);image.height=Math.ceil(h*scale);
+    g=image.getContext('2d');g.scale(image.width/w,image.height/h);
+    g.translate(-x,-y);g.lineJoin='round';g.lineCap='round';
+    try { draw();block.image=image; }
+    finally { g=outer; }
+  }
+  function print(key,x=0,y=0) {
+    const b=stamps.get(key);
+    if(!b.image)bake(b);
+    g.drawImage(b.image,x+b.x,y+b.y,b.w,b.h);
   }
 
   // One roadside poplar between the two far views. Draw branches in raised relief.
@@ -86,33 +98,56 @@
     }
   }
 
-  function gravel(night,id){
-    const rand=random(551+id*91);
-    const light=snow(night), gray=night?'#638294':'#8a9593';
-    for(let i=0;i<115;i++) {
-      const x=rand()*412-212,y=rand()*71-32;
-      const w=(3+rand()*30)*(1-abs(x)/465);
-      polygon(i%4===1?'rgba(250,222,151,.57)':'rgba(74,34,18,.45)',[x,y,x+5,y-2,x+w,y-2,x+w+4,y,x-w*.23,y+.6]);
+  function gravel(night) {
+    const rng=random(174), light=snow(night);
+    polygon('rgba(48,33,26,.58)',[-135,6,-104,-4,-73,-11,58,-12,114,-6,134,3,112,11,71,12,51,16,-24,13,-60,17,-119,12]);
+    for(let i=0;i<25;i++) {
+      const row=i>12;
+      const x=-119+(i%13)*19+rng()*10, y=(row?10:-4)+rng()*6;
+      const w=row ? 11+rng()*20 : 8+rng()*17;
+      const h=w*(.37+.34*rng());
+      const x0=x-w*.58, y0=y-h;
+      polygon(ink,[x0-4,y+2,x0+5,y0+3,x+1,y0-3,x+w*.35,y0+1,x+w*.56,y-1,x+2,y+3]);
+      polygon(i%4===0?'#9c6b4b':blue,[x0,y-2,x0+4,y0+3,x+1,y0-2,x+w*.39,y0+3,x+w*.3,y-1,x+w*.17,y0+6,x-1,y]);
+      polygon(i%3===1?glow(night):light,[x0+3,y0+4,x+1,y0-2,x+w*.31,y0+2,x+3,y0+4,x-3,y0+2]);
+      if(row)stroke(mist,1.1,x+w*.21,y0+4,x+w*.29,y-3);
     }
-    // A rough frozen lip in the wheel rut, with exposed gravel and thin bright ice.
-    for(let j=0;j<5;j++){
-      const x=-196+rand()*38+j*79, y=rand()*11+2, w=45+rand()*25;
-      polygon('rgba(43,31,25,.6)',[x-25,y+4,x+2,y-5,x+w*.6,y-8,x+w+13,y-2,x+w+20,y+2,x+w-1,y+3,x+30,y+7]);
-      polygon(night?'#708796':'#b5b8ac',[x-13,y-1,x+7,y-9,x+w*.74,y-10,x+w,y-6,x+w-19,y-5,x+w+1,y-1,x+30,y-4]);
-      stroke(light,2,x-8,y-2,x+6,y-9,x+22,y-10);
+  }
+  function frost(night) {
+    const shade=night?'#2d6782':'#437989', top=night?'#6bb2cf':'#85c8cf';
+    polygon('#1b3542',[-136,4,-117,-6,-92,-9,-103,-13,-42,-17,-4,-12,16,-16,49,-13,79,-17,129,-7,113,-2,136,8,97,13,54,12,27,17,-43,15,-67,19,-101,12,-124,14,-113,8]);
+    polygon(shade,[-133,3,-110,-5,-86,-6,-97,-11,-45,-15,32,-11,78,-14,123,-7,103,-3,129,6,74,10,20,14,-30,11,-74,15,-118,9]);
+    polygon(top,[-124,3,-91,-2,-62,-12,-17,-9,4,-13,37,-11,67,-6,110,-8,96,-1,114,4,77,8,34,3,-2,11,-44,7,-66,13,-109,6]);
+    const white='#f1ffff';
+    stroke(white,2.2,-131,4,-112,-4,-91,-7,-95,-11,-48,-15,-23,-12);
+    stroke(white,2.5,6,-13,39,-12,76,-16,115,-10);
+    stroke(white,1.5,-97,9,-63,14,-40,8,-29,12,5,11);
+    for(let x=-105;x<114;x+=59) {
+      polygon(white,[x,-3,x+31,-7,x+5,4,x-9,4]);
+      stroke('#d4fbff',1,x-5,8,x+19,5,x+24,3);
+      stroke(shade,1.3,x+25,12,x+14,3,x+25,2,x+16,-10);
+      stroke(white,1,x+27,12,x+16,4,x+25,4);
     }
-    for(let i=0;i<46;i++) {
-      const row=trunc(i/16);
-      const x=-207+(i%16)*26+rand()*17;
-      const y=-18+row*22+rand()*11;
-      const w=(row===1?13:5)+rand()*(row===1?17:11);
-      const h=w*(.3+.34*rand());
-      const h0=y-h, x0=x-.52*w;
-      polygon('rgba(26,23,22,.54)',[x0-w*.4,y+3,x0+2,y-5,x+w*.65,y,x+5,y+3]);
-      polygon(i%3===2?umber:gray,[x0,y-3,x0+.18*w,h0+1,x+.18*w,h0-2,x+.48*w,h0+3,x+.56*w,y-2,x+.15*w,y+2,x-.4*w,y],ink,1.1);
-      polygon(ink,[x0,y-3,x0+.21*w,h0+3,x-.2*w,h0+h*.62,x+.07*w,h0+3,x+w*.12,y-2,x+w*.51,y-3,x+w*.2,y+1,x0+1,y-1]);
-      polygon(i%4===1?glow(night):light,[x0+.17*w,h0+1,x+.17*w,h0-2,x+.44*w,h0+2,x+.18*w,h0+1,x+w*.05,h0+3]);
-      if(row===1)stroke(mist,1,x+w*.19,h0+4,x+w*.26,y-3);
+    for(let x of [-66,57]) {
+      const h=x>0?-8:1;
+      polygon(white,[x-12,h,x-2,h-2,x,h-11,x+2,h-2,x+12,h,x+2,h+2,x,h+11,x-2,h+2]);
+    }
+  }
+  function timber(night) {
+    polygon('rgba(35,22,20,.7)',[-131,13,-94,3,-65,-9,96,-6,130,11,73,17,-19,12,-70,17]);
+    for(let i=0;i<3;i++) {
+      place(i*82-80,(i===1?-7:5));
+      g.rotate(i===0?-.105:i===1?.105:.045);
+      polygon(umber,[-49,-6,-31,-9,39,-9,49,-4,49,5,37,10,-42,8,-50,4],ink,2);
+      polygon(earth,[-42,-7,-19,-9,35,-7,43,-3,-33,-2]);
+      polygon(ink,[-43,4,-26,0,-2,3,-9,0,19,2,39,-1,35,6,-26,6]);
+      polygon(glow(night),[34,-8,44,-7,50,-3,49,4,42,9,34,8,30,-1],ink,1.6);
+      stroke(umber,1.6,38,5,35,0,38,-5,45,-2,44,3,40,3,40,0);
+      stroke(glow(night),1,-42,-1,-21,-2,-10,-1,16,-3);
+      stroke(snow(night),2.7,-42,-7,-30,-10,-15,-8,-8,-10,11,-8);
+      polygon(umber,[-14,-5,-23,-14,-15,-12,-10,-13,1,-5],ink,1.2);
+      stroke(wheat,1.4,-21,-13,-11,-11,-8,-7);
+      g.restore();
     }
   }
 
@@ -195,8 +230,8 @@
       stroke(i%3===1?mist:blue,1.1,x,1-rng()*8,x+3,4-rng()*6);
     }
   }
-  function flag(t,night,variant) {
-    const wind=sin(3.8*t+variant*4.8)*3.2;
+  function flag(t,night,variant,storm) {
+    const wind=sin(3.8*t+variant*4.8)*3.2+storm*4.8*sin(9*t+variant);
     const height=variant===2?-203:-159;
     stroke(ink,6,-2,-1,5,height);
     stroke(wheat,2,0,-4,6,height+4);
@@ -212,20 +247,111 @@
     g.restore();
   }
 
-  // The frozen verge, ruts and foreground embankment move at different speeds.
-  // Reflect alternate strips to keep the brushwork continuous across their edges.
-  function strip(img,offset,top,bottom) {
+
+  function tracks(night) {
+    const rng=random(665);
+    for (const y of [616,666]) {
+      const dark=night?'rgba(20,24,31,.48)':'rgba(81,45,26,.43)';
+      const bright=night?'rgba(255,211,156,.62)':'rgba(255,236,183,.69)';
+      stroke(dark,7,-1,y,W+1,y);
+      stroke(dark,1.4,-1,y-5,W+1,y-5);
+      stroke(bright,1.7,-1,y+4,W+1,y+4);
+      for(let i=0;i<130;i++){
+        const x=rng()*W, h=y+1+rng()*5;
+        stroke(i%3?bright:dark,.5+rng()*1.8,x,h,x+14*rng(),h-.4);
+      }
+    }
+  }
+  function light(radius,rgb,strength) {
+    const halo=g.createRadialGradient(0,0,0,0,0,radius);
+    halo.addColorStop(0,'rgba('+rgb+','+strength+')');
+    halo.addColorStop(.44,'rgba('+rgb+','+strength*.38+')');
+    halo.addColorStop(1,'rgba('+rgb+',0)');
+    g.fillStyle=halo;g.fillRect(-radius,-radius,radius*2,radius*2);
+  }
+  function trail() {
+    const beam=g.createLinearGradient(-118,0,406,0);
+    beam.addColorStop(0,'rgba(255,192,78,0)');
+    beam.addColorStop(.21,'rgba(255,220,111,.88)');
+    beam.addColorStop(.48,'rgba(255,199,84,.57)');
+    beam.addColorStop(1,'rgba(255,206,101,0)');
+    stroke(beam,10,-118,0,406,0);
+    stroke(beam,2.8,-118,0,406,0);
+    stroke('#fff9ce',2.3,-49,2,-4,2,24,1,72,1);
+    stroke(ink,1.2,-61,5,19,5,64,4);
+  }
+  for(const night of [false,true]){
+    register('tree'+night,-360,0,720,599,()=>poplar(night));
+    register('track'+night,0,602,W,79,()=>tracks(night),1.2);
+    register('rock'+night,-144,-31,288,56,()=>gravel(night));
+    register('wood'+night,-144,-31,288,56,()=>timber(night));
+    register('ice'+night,-144,-31,288,56,()=>frost(night));
+    register('mud'+night,-232,-49,464,102,()=>mud(night));
+    register('bank'+night,-270,-46,540,90,()=>bank(night));
+    register('mark'+night,-62,-110,175,122,()=>reeds(82,night));
+    for(let i=0;i<3;i++) {
+      register('plank'+i+night,-77,-27,154,64,()=>plank(night,i));
+      register('near'+night+i,-65,-110,175,124,()=>reeds(193+i*113,night));
+      register('tuft'+night+i,-65,-110,175,124,()=>reeds(111+i,night));
+    }
+  }
+  register('trail',-120,-8,530,16,trail);
+  register('lantern',-76,-76,152,152,()=>light(76,'255,135,34',.59));
+  register('tracklight',-100,-100,200,200,()=>light(100,'255,213,96',.78));
+
+  // Prepare small plates on idle frames while the introduction is on screen.
+  // Both the queue and the temporary warm-up context are released on completion.
+  function warm() {
+    const queue=Array.from(stamps.values(),block=>()=>bake(block));
+    const scratch=document.createElement('canvas').getContext('2d');
+    for(const opts of [{bags:6},{back:true},{back:true,hurt:.6,assist:true}]){
+      queue.unshift(()=>window.paintCart?.(scratch,opts));
+    }
+    let i=0;
+    const schedule=window.requestIdleCallback
+      ? fn=>window.requestIdleCallback(fn,{timeout:300})
+      : fn=>window.setTimeout(fn,22);
+    function work() {
+      const until=performance.now()+3;
+      do {queue[i++]();} while (i<queue.length && performance.now()<until);
+      if(i<queue.length)schedule(work);
+    }
+    schedule(work);
+  }
+  if(typeof window.addEventListener==='function') {
+    if(document.readyState==='complete')warm();
+    else window.addEventListener('load',warm,{once:true});
+  }
+
+  // Preserve fractional translation in all three planes. The mirrored strips
+  // meet under a one-pixel bleed so a fractional camera can't expose a crack.
+  function strip(img,offset,top,bottom,trackKey) {
     const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
     const h=bottom-top, tile=trunc(-offset/W);
     for(let j=tile;j<=tile+1;j++) {
-      const x=Math.round(offset+j*W), reversed=(j&1)!==0;
+      const x=offset+j*W, reversed=(j&1)!==0;
       if(x>=W || x+W<=0)continue;
-      place(x+(reversed?W:0),top,reversed?-1:1,1);
-      g.drawImage(img,0,top*ih/H,iw,h*ih/H,0,0,W,h);g.restore();
+      place(x+(reversed?W:0),0,reversed?-1:1,1);
+      g.drawImage(img,0,top*ih/H,iw,h*ih/H,-.5,top,W+1,h);
+      if(trackKey)print(trackKey);
+      g.restore();
     }
   }
-  function landscape(img,img2,back,d) {
-    const sign=back?1:-1, slide=Math.round(sign*d*W/length);
+
+  const windows1=[[24,399,.52],[373,403,.77],[437,398,.65],[713,406,.52],[1262,371,.51]];
+  const windows2=[[145,396,1],[216,366,.9],[589,402,.89],[655,400,.65],[799,383,.6],[1135,361,.53]];
+  function lights(windows,x,t) {
+    for(const [u,v,size] of windows) {
+      if(x+u<-93||x+u>W+93)continue;
+      place(x+u,v,size);
+      g.globalAlpha*=.8+.077*sin(t*4+u)+.07*cos(t*2.7+v);
+      print('lantern');
+      g.restore();
+    }
+  }
+
+  function landscape(img,img2,back,d,t) {
+    const sign=back?1:-1, slide=sign*d*W/length;
     const seam=back?slide:W+slide;
     const roadStart=back?604:598;
     const alt=img2 && (img2.naturalWidth||img2.width)>0 && img2.complete!==false;
@@ -236,99 +362,168 @@
       g.drawImage(img,back?0:-W,0,W,H);
       g.restore();
     }
+    if(back) {
+      lights(windows1,slide,t);
+      if(alt)lights(windows2,slide-W,t);
+    }
     if(d>0&&d<length){
       place(seam,0);
       g.globalAlpha*=min(1,d/105,(length-d)/105);
-      print('tree'+back,-360,0,720,599,()=>poplar(back));g.restore();
+      print('tree'+back);g.restore();
     }
-    strip(img,sign*d,roadStart,689);
+    strip(img,sign*d,roadStart,689,'track'+back);
     const close=sign*d*1.18;
     strip(img,close,689,H);
-    // Break up reflected foreground repeats with uneven tufts of dry reeds.
     const edge=close-W*trunc(close/W);
     if(edge>0&&edge<W) {
       const variation=trunc(abs(close)/W)%3;
       place(edge,810,variation===2?-1.75:1.5,1.02);
       g.globalAlpha*=min(1,edge/85,(W-edge)/85);
-      print('near'+back+variation,-65,-110,175,124,()=>reeds(193+variation*113,back));
+      print('near'+back+variation);
       g.restore();
     }
   }
 
-  function route(s,toX) {
-    const {back,boards=0,detour,t}=s;
-    // Mark the same bends with red cloth on both journeys.
-    const markers=[1110,2640,3920,4570,5290,6980];
+  function route(s,offset,back,t,storm) {
+    const {boards=0,detour,hazards=[]}=s;
     for(let i=0;i<markers.length;i++){
-      const x=toX(markers[i]);
+      const x=offset+markers[i];
       if(x<-105||x>W+105)continue;
       place(x,597,i%3===1?-.8:.93,i%2?.88:1);
-      flag(t,back,i%3);
-      print('mark'+back,-62,-110,175,122,()=>reeds(82,back));
+      flag(t,back,i%3,storm);
+      print('mark'+back);
       g.restore();
     }
-    for(let i=0;i<rocks.length;i++){
-      const x=toX(rocks[i]);
-      if(x<-260||x>W+260)continue;
-      place(x,floor);print('rack'+i+back,-244,-44,488,94,()=>gravel(back,i));g.restore();
+    for(const ob of hazards){
+      const x=offset+ob.x;
+      if(x<-151||x>W+151)continue;
+      print(ob.kind+back,x,laneY(ob.lane));
     }
-    const x=toX(ditch);
+    const x=offset+ditch;
     if(x>-275&&x<W+275) {
-      place(x,floor);
-      print('mud'+back,-232,-49,464,102,()=>mud(back));
-      if(detour)print('bank'+back,-270,-46,540,90,()=>bank(back));
-      else for(let i=0;i<boards;i++){
-        place((i-1)*130,0);
-        print('plank'+i+back,-77,-27,154,64,()=>plank(back,i));
+      place(x,638);
+      print('mud'+back);
+      if(detour) {
+        place(0,1,1,1.4);
+        print('bank'+back);
+        g.restore();
+      } else for(let i=0;i<min(3,boards);i++){
+        place((i-1)*130,-2,1,1.76);
+        print('plank'+i+back);
         g.restore();
       }
       g.restore();
     }
   }
 
-  function foreground(s,toX) {
-    const points=[1080,1970,2520,3360,3870,4590,4970,5900,6810,7310];
-    for(let i=0;i<points.length;i++){
-      const x=toX(points[i]); if(x<-125||x>W+125)continue;
-      const scale=.63+(i%3)*.13;
-      place(x,693,scale*(i%2===0?1:-1),scale);
-      print('tuft'+s.back+(i%3),-65,-110,175,124,()=>reeds(111+i%3,s.back));g.restore();
+  function foreground(back,offset) {
+    for(let i=0;i<tufts.length;i++){
+      const x=offset+tufts[i]; if(x<-125||x>W+125)continue;
+      const scale=.44+(i%3)*.078;
+      place(x,704,scale*(i%2===0?1:-1),scale);
+      print('tuft'+back+(i%3));g.restore();
     }
   }
 
-  function snowDrift(back,d,t) {
+  // Stable particle seeds. Increasing wind adds thin streaks without jumping
+  // the original flakes or leaving a timer running after the player stops.
+  function snowDrift(back,d,t,storm) {
+    const offset=back?d:-d;
     g.fillStyle=back?'#fff7dc':'#fff6d7';
+    g.strokeStyle=back?'#f4f5dc':'#fffdf4';
     g.beginPath();
-    for(let i=0;i<47;i++){
-      const x=((i*491+(back?d:-d)*(.18+.14*(i%4))-t*(8+i%5*6)+16800)%1500)-27+19*cos(t*.9+i);
-      const y=89+((i*211+t*(13+i%3*10))%621);
-      const radius=(i%7===2?2.1:1.22);
-      g.moveTo(x+radius,y);g.arc(x,y,radius,0,2*PI);
+    for(let i=0;i<52;i++){
+      const x=(i*491+offset*(.18+.14*(i%4))-t*(8+i%5*6))%1500;
+      const y=(i*211+t*(13+i%3*10))%862-24;
+      const cx=(x+1500)%1500-26+16*cos(t*.9+i);
+      const radius=(i%7===2?1.94:1.13);
+      g.moveTo(cx+radius,y);g.arc(cx,y,radius,0,2*PI);
     }
-    g.globalAlpha*=.68;g.fill();
+    g.globalAlpha=.67;g.fill();
+    if(storm<.002)return;
+    g.fillStyle=back?'#acc4d3':'#e6ecdf';
+    g.globalAlpha=.1*storm;g.fillRect(0,0,W,H);
+    for(let layer=0;layer<3;layer++){
+      const speed=77+layer*101;
+      g.beginPath();
+      for(let i=0;i<72;i++){
+        const drift=speed*(1+(i%11)*.04);
+        const x=(i*211+layer*641+offset*(.38+layer*.34)-t*drift)%1540;
+        const cx=(x+1540)%1540-36+14*sin(i+t*1.43);
+        const y=(i*353+layer*248+t*(37+layer*49+i%8*2))%880-23;
+        g.moveTo(cx,y);
+        g.lineTo(cx+drift*.053,y-2-layer*2.7);
+      }
+      g.globalAlpha=storm*(.43-.065*layer);
+      g.lineWidth=1.1+layer*.7;g.stroke();
+    }
+  }
+  function chips(x,y,sign,d,v,impact,night,muddy) {
+    if(v<.04)return;
+    place(x,y,sign,1);
+    g.globalAlpha=min(1,v)*.87;
+    for(let i=0;i<7+11*impact;i++) {
+      const a=(d*.012+i*.419)%1; // lifetime
+      const u=-9-a*(71+i%5*10);
+      const h=-4*a*(1-a)*(5+(i%4)*3+impact*(13+i%3*6));
+      const size=1.4+(i%3)*.56+impact;
+      g.fillStyle=muddy?umber:i%4===2?ink:i%2?glow(night):snow(night);
+      g.fillRect(u,h,size*1.54,size);
+    }
+    g.restore();
+  }
+
+  // Integrate step and wheel phase independently. A lane change alters apparent
+  // height, but never multiplies the accumulated distance by a different scale.
+  function advance(s,d,t,v,scale,rough) {
+    let f=motion.get(s);
+    const goal=.53+.47*Math.sqrt(v), walking=min(1,v*5.5);
+    if(!f||d<f.d||t<f.t||d-f.d>130) {
+      f={d,t,scale,stride:goal,wheel:d/scale,gait:d/(scale*176*goal),rough,walking};
+      motion.set(s,f);
+    }
+    const blend=1-Math.exp(-16*(t-f.t));
+    const stride=f.stride+(goal-f.stride)*blend;
+    const travel=(d-f.d)*2/(scale+f.scale);
+    f.wheel+=travel;
+    f.gait+=travel/((f.stride+stride)*88);
+    f.walking+=(walking-f.walking)*blend;
+    f.rough+=(rough-f.rough)*blend;
+    f.d=d;f.t=t;f.scale=scale;f.stride=stride;
+    return f;
   }
 
   window.paintRoad=(ctx,img,s,img2)=>{
-    const {back=false,d=0,v=0,rough=0,hurt=0,assist=false,detour=false,boards=0,t=0}=s;
-    const pos=back?length-d:d;
-    const axle=back?980:460;
-    const toX=p=>axle+p-pos;
-    g=ctx;
-    g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
-    g.lineJoin='round';g.lineCap='round';
-    landscape(img,img2,back,d);
-    route(s,toX);
+    const {back=false,d=0,v=0,rough=0,hurt=0,assist=false,detour=false,
+      boards=0,t=0,lane=.32,storm=0}=s;
+    const pos=back?length-d:d, axle=back?980:460;
+    const offset=axle-pos, sign=back?-1:1, scale=1.085+.105*lane;
+    const f=advance(s,d,t,v,scale,rough);
     const dx=abs(pos-ditch), edge=max(0,1-dx/235);
-    const up=detour?edge*13:0;
-    const down=boards<3&&!detour?edge*(assist?4:12):0;
-    const impact=rough*(.36+.64*v);
-    const jolt=impact*(sin(pos*.115)*4-abs(sin(pos*.31))*5);
-    const tilt=impact*(.067*sin(pos*.105)+.047*sin(pos*.044))+.014*v*sin(d*.027);
-    place(axle,floor+jolt+down-up,back?-1.12:1.12,1.12);
-    window.paintCart(g,{back,distance:d/1.12,speed:v,time:t,hurt,assist,tilt,bags:4});
+    const muddy=boards<3&&!detour&&dx<209;
+    const grade=detour?-edge*13:boards<3?edge*(assist?4:11):0;
+    const impact=f.rough*(.36+.64*v);
+    const jolt=impact*(sin(pos*.113)*3.8-2.7+2.1*sin(pos*.219));
+    const tilt=impact*(.041*sin(pos*.097)+.032*sin(pos*.044))+.008*v*sin(d*.027);
+    const ground=laneY(lane)+grade;
+    g=ctx;g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
+    g.lineJoin='round';g.lineCap='round';g.imageSmoothingEnabled=true;
+    landscape(img,img2,back,d,t);
+    route(s,offset,back,t,storm);
+    place(axle,ground,sign,1);
+    print('trail');
+    place(0,0,1,.145);print('tracklight');g.restore();
+    if(back) {
+      place(121,0,1.42,.27);print('lantern');g.restore();
+    }
     g.restore();
-    foreground(s,toX);
-    snowDrift(back,d,t);
+    place(axle,ground+jolt,sign*scale,scale);
+    window.paintCart(g,{back,distance:f.wheel,gait:f.gait,strideRatio:f.stride,walking:f.walking,
+      speed:v,time:t,hurt,assist,tilt,bags:6,wind:storm,ground:-jolt/scale});
     g.restore();
+    chips(axle,ground,sign,d,v,impact,back,muddy);
+    foreground(back,offset);
+    snowDrift(back,d,t,storm);
+    g.restore();g=null;
   };
 })();

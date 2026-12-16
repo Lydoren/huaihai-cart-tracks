@@ -7,7 +7,7 @@
   <meta name="description" content="一九四八年冬，淮海支前路。推起独轮车，走一趟送粮与护送伤员的来回。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23a32a18' cx='16' cy='16' r='16'/%3E%3Cpath stroke='%23ffe5bc' stroke-width='2' fill='none' d='M5 16a11 11 0 1 0 22 0a11 11 0 1 0-22 0M16 5v22M5 16h22M8 8l16 16M8 24 24 8'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="art/cover.webp">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="stage" aria-label="淮海车辙" tabindex="-1">
@@ -17,14 +17,25 @@
       <p class="date">一九四八年冬 · 淮海战役</p>
       <p class="motto">去时送粮，回时送你</p>
       <button id="start" class="brush">开始游戏<i data-icon="arrow"></i></button>
+      <button id="resume" hidden>继续上次行程</button>
       <button id="note"><i data-icon="book"></i>支前手记</button>
     </section>
 
+    <section id="prologue" class="portrait" hidden aria-label="序章 临行">
+      <p class="chapter">序章　临行</p><h2>一条围巾</h2>
+      <p class="story" id="parting"></p>
+      <button class="brush next" id="send">系紧围巾<i data-icon="arrow"></i></button>
+      <div id="pack" hidden>
+        <button class="brush" id="rope">带上麻绳</button>
+        <button class="brush dark" id="mitt">带上棉套</button>
+      </div>
+    </section>
     <section id="load" hidden aria-label="第一章 装车">
       <p class="chapter">第一章　村口</p>
       <h2>装车</h2>
-      <p class="story">“孩子，左右要放匀，<br>　车才推得稳。”</p>
-      <p id="instruction">把四袋粮分到车两侧。</p>
+      <p class="story">“重的放底下，车才稳。”</p>
+      <p id="instruction">六袋粮，两侧各装四十五斤。</p>
+      <div id="beam"><span></span></div>
       <div id="cargo"></div>
       <div id="beds">
         <button class="bed" data-side="0"><span>左　0 斤</span></button>
@@ -42,30 +53,45 @@
         <span id="from"></span><div class="track"><div id="fill"></div><i></i><i></i><i></i><b></b></div><span id="to"></span>
       </div>
       <div id="subtitle" hidden aria-live="polite"></div>
+      <div id="wind" hidden></div>
       <div id="foot">
+        <button id="upper" class="brush" aria-label="上辙，方向键上">↑ 上辙</button>
+        <button id="lower" class="brush" aria-label="下辙，方向键下">↓ 下辙</button>
         <p id="feeling" role="status"></p>
         <p id="guide">按住推车，松开减速</p>
         <button class="brush" id="slow" aria-label="按住慢行，快捷键 Shift">慢　行</button>
         <button class="brush" id="drive" aria-label="按住推车，快捷键 空格">推　车<i data-icon="arrow"></i></button>
       </div>
-      <div id="lay" hidden>
-        <p id="layHint">把木板放到缺口上</p>
-        <button id="place" aria-label="铺下一块木板"><span>落板</span></button>
+      <div id="balance" hidden>
+        <h3 id="taskTitle"></h3><p id="taskLine"></p>
+        <div id="rail"><span id="safe"></span><b id="needle"></b></div>
+        <button class="brush" id="catch">稳住</button>
       </div>
     </section>
-
+    <section id="work" aria-label="合力搭桥" hidden></section>
     <section id="station" hidden aria-label="第三章 托付">
       <p class="chapter">第三章　粮站</p>
       <h2>托付</h2>
       <p class="story" role="status"></p>
       <button id="take" class="brush">接过棉被<i data-icon="arrow"></i></button>
-      <button id="quilt" hidden><span>按住，铺平棉被</span></button>
+      <div id="quilt" hidden>
+        <button data-loop="0">一</button><button data-loop="1">二</button>
+        <button data-loop="2">三</button><button data-loop="3">四</button>
+        <svg width="500" height="260" aria-hidden="true"><polyline id="thread"/></svg>
+      </div>
+      <button id="reveal" hidden>再看一遍</button>
+    </section>
+    <section id="map" aria-label="灯下认路" hidden></section>
+    <section id="rescue" class="portrait" hidden aria-label="第五章 救护站">
+      <p class="chapter">第五章　救护站</p><h2>天快亮了</h2>
+      <p class="story" id="hand"></p>
+      <button class="brush next" id="stay">坐一会儿<i data-icon="arrow"></i></button>
     </section>
 
     <section id="end" hidden aria-label="尾声 万千车辙">
       <p class="chapter">尾声　支前路</p>
       <h2>万千车辙</h2>
-      <p class="story">天亮了，他到了救护站。<br>你推着空车往回走，<br>又一队乡亲迎面而来。</p>
+      <p class="story">推着空车走出救护站，<br>又一队乡亲迎面走来。<br>车轮压进了昨夜的辙。</p>
       <div id="trace">
         <button id="bamboo" aria-label="沿竹竿向右划动，或点击、按回车读往事">
           <b></b><b></b><b></b><b></b><strong>› › ›</strong><span>莱阳　　临沂　　徐州　　宿县</span>
@@ -76,6 +102,7 @@
         <p id="memory"></p>
         <p class="history">支前民工唐和恩把走过的村镇名<br>刻在一根竹竿上。那根竹竿上，<br>密密地刻着八十八个地名。</p>
         <p class="dedication">谨以此作，致敬淮海战役支前群众<br>纪念中国人民解放军建军一百周年</p>
+        <button id="journal">翻看行记</button>
         <button id="again" class="brush">再走一趟</button>
         <button id="home">回到封面</button>
       </div>
@@ -97,9 +124,11 @@
   <div id="curtain" hidden>翻开下一幅画卷…</div>
 </main>
 <noscript>请在浏览器中启用 JavaScript 后开始游戏。</noscript>
-<script src="audio.js"></script>
-<script src="cart.js"></script>
-<script src="road.js"></script>
-<script src="game.js"></script>
+<script src="audio.js?v=2"></script>
+<script src="cart.js?v=2"></script>
+<script src="road.js?v=2"></script>
+<script src="bridge.js?v=2"></script>
+<script src="map.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
