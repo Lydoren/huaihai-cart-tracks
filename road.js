@@ -248,6 +248,295 @@
   }
 
 
+  // 路边物件与路障共用里程坐标。标签锚在物件上沿，物件本身在车轮后方。
+  const verge=584;
+  const sites={
+    sew:[134,sewing], bowls:[118,crockery], stove:[124,kitchen],
+    tea:[175,teaStand], pine:[205,sapling], wick:[176,windbreak], sign:[190,signpost]
+  };
+  function siteX(s,at){
+    const d=Number.isFinite(s.survey)?s.survey:s.d;
+    return s.back ? 680+d-at : 760+at-d;
+  }
+  window.trailXY=(s,mark)=>[siteX(s,mark.at),verge-sites[mark.kind][0]];
+
+  function oval(c,x,y,w,h,edge,line=1.7){
+    g.beginPath();g.ellipse(x,y,w,h,0,0,2*PI);
+    g.fillStyle=c;g.fill();
+    if(edge){g.strokeStyle=edge;g.lineWidth=line;g.stroke()}
+  }
+  function shelf(night){
+    for(const x of [-49,42]){
+      place(x,0,x<0?1:-1,1);
+      polygon(umber,[-9,0,-3,-51,12,-52,3,-1],ink,2);
+      stroke(wheat,2,-6,-4,0,-46);
+      stroke(ink,1,1,-9,5,-33);
+      g.restore();
+    }
+    polygon(umber,[-69,-58,-54,-64,56,-64,70,-58,68,-43,-66,-44],ink,2);
+    polygon(night?earth:wheat,[-67,-57,-53,-63,52,-63,67,-57]);
+    stroke(ink,2,-66,-56,65,-56);
+    stroke(snow(night),3,-65,-58,-59,-61,-53,-59,-34,-58);
+    for(let x=-64;x<60;x+=23)stroke(earth,1.5,x,-49,x+20,-52,x+13,-51);
+    stroke(wheat,1.5,27,-48,61,-50);
+  }
+  function sewing(){
+    shelf(false);
+    oval(ink,1,-59,45,4);
+    polygon(earth,[-56,-86,-42,-61,-22,-58,33,-59,44,-62,55,-86],ink,2);
+    for(let i=-5;i<=5;i++){
+      const y=-59-abs(i)*.68;
+      stroke(wheat,2,i*9.4,-80,i*7.6,y);
+      stroke(ink,1,i*9.4-3,-80,i*7.6-3,y);
+    }
+    for(let y=-76;y<=-66;y+=5){
+      stroke(umber,1.6,-44,y-4,-27,y-1,0,y,29,y-1,46,y-5);
+      stroke(ivory,.8,-32,y,-8,y+2,29,y+1);
+    }
+    oval(wheat,0,-86,57,12,ink,2);
+    oval(umber,0,-86,52,8,ink);
+    polygon(mist,[-40,-85,-28,-93,-16,-110,-1,-108,8,-88,6,-80,-26,-81],ink,2);
+    stroke(blue,3,-31,-84,-13,-104,-19,-89,-7,-97);
+    stroke(ivory,2,-18,-102,-13,-108,-6,-106);
+    stroke(ink,3,-19,-97,-33,-124);
+    stroke(ivory,1,-20,-98,-34,-124);
+    place(21,-101);g.rotate(.26);
+    for(const y of [-17,17])oval(wheat,0,y,20,5,ink);
+    g.fillStyle='#8e1810';g.fillRect(-16,-17,32,33);
+    for(let y=-14;y<17;y+=3)stroke(y%2?'#f86032':'#e53012',1.6,-14,y,8,y-2,15,y-1);
+    oval(wheat,0,-17,20,5,ink);oval(ink,0,-17,7,2.4);
+    g.restore();
+    stroke(ivory,1.5,-49,-81,-30,-78,0,-76,32,-78,48,-81);
+    for(let x=-44;x<48;x+=9)stroke(umber,1.4,x,-77-x*x*.002,x+3,-74-x*x*.002);
+  }
+  function bowl(x,y){
+    place(x,y);
+    polygon('#ece2bd',[-32,-2,-26,10,-13,18,-12,22,12,22,14,18,23,13,32,-2],ink,1.8);
+    polygon('#778c91',[-28,2,-25,9,-11,17,4,18,-10,13,-17,4]);
+    stroke('#244565',2,-26,9,-12,13,6,14,21,11,27,8);
+    for(let k=-16;k<20;k+=9){
+      const h=9-k*k*.009;
+      stroke('#244565',1.4,k-2,h,k,h+1,k+2,h-1);
+    }
+    oval('#95a9a6',0,-1,32,6,ink);
+    oval('#573425',0,0,25,3.5);
+    stroke(ivory,1.4,1,2,10,1,13,-1);
+    g.restore();
+  }
+  function crockery(){
+    polygon(blue,[-80,0,-76,-27,-59,-52,-6,-55,48,-51,65,-43,78,-11,67,1],ink,2.6);
+    polygon('#d29d70',[-73,-31,-58,-51,20,-54,48,-50,67,-42,46,-31,-18,-28]);
+    polygon(ink,[-79,-1,-70,-29,-32,-27,-26,-16,-11,-10,29,-10,53,-30,46,-12,71,-13,77,0]);
+    stroke(mist,2,-60,-17,-54,-24,-34,-21,-43,-20);
+    stroke(wheat,2,22,-24,47,-29,64,-39,71,-23);
+    for(let i=0;i<8;i++)stroke(ink,1,i*6-16,-24,i*6-24,-13);
+    polygon(ivory,[-76,-29,-58,-54,-41,-57,2,-53,-48,-47,-62,-32,-64,-38]);
+    for(let i=0;i<4;i++)bowl(-25+i%2*3,-67-i*12);
+    bowl(33,-63);
+    for(let k=0;k<2;k++)stroke(umber,2.8,35+k*5,-66,55+k*10,-108);
+    stroke(wheat,1,36,-67,56,-108);
+  }
+  function kitchen(){
+    polygon(umber,[-64,-3,-54,-57,-31,-66,36,-66,54,-57,63,-2],ink,2.5);
+    for(let i=0;i<4;i++){
+      const y=-55+14*i;
+      for(let x=-54;x<48;x+=26){
+        const l=x+(i%2)*6;
+        polygon(i%2?earth:'#975236',[l,y,l+23,y,l+22,y+11,l-1,y+11],ink,1.1);
+        stroke(wheat,1,l+2,y+2,l+17,y+2);
+      }
+    }
+    polygon(ink,[-30,-1,-27,-30,-18,-38,15,-38,25,-30,28,-1]);
+    for(let x=-58;x<45;x+=99)stroke(ink,5,x,-76,x+13,-84,x+16,-75);
+    polygon(ink,[-59,-82,-47,-61,-24,-48,23,-48,45,-61,59,-82]);
+    polygon(blue,[0,-53,27,-59,35,-74,54,-80,42,-62,21,-52]);
+    stroke(wheat,1.8,-52,-74,-40,-61,-14,-52);
+    oval(blue,0,-82,60,9,ink,2.4);
+    oval('#efbe6b',0,-82,53,6,ink,1.6);
+    for(let i=0;i<19;i++)stroke(i%3?ivory:earth,1.4,sin(i*11)*45,-83+i%5,sin(i*11)*45+2,-84+i%5);
+    stroke(ink,7,18,-80,56,-119);stroke(wheat,3,17,-82,56,-121);
+    for(let i=0;i<2;i++){
+      place(38+i*8,-9+i*8,.82);g.rotate(-.19+i*.26);
+      polygon(earth,[-24,-4,52,-5,56,4,-23,4],ink,2);
+      stroke(wheat,1,-21,0,34,-2);
+      oval(wheat,53,0,4,5,ink);
+      g.restore();
+    }
+  }
+
+  function hook(){
+    polygon(umber,[-9,0,-5,-168,7,-173,7,-2],ink,2);
+    stroke(wheat,2,5,-8,2,-104,6,-168);
+    stroke(ink,8,1,-110,41,-152);
+    stroke(earth,3,1,-110,41,-152);
+    polygon(umber,[-19,-162,64,-167,63,-155,-23,-149],ink,2);
+    stroke(mist,3,-19,-163,1,-167,19,-164,49,-169,65,-167);
+    for(let i=0;i<4;i++)stroke(wheat,1.6,-9,-153+i*3,10,-161+i*3);
+  }
+  function teaStand(){
+    place(-69,0);hook();g.restore();
+    place(26,-1,.86,1);shelf(true);g.restore();
+    place(35,-90);
+    stroke(ink,6,-24,-12,-21,-39,-12,-49,8,-51,21,-40,25,-10);
+    stroke(earth,2,-26,-12,-22,-39,-12,-50,8,-52);
+    polygon(blue,[21,4,38,-4,50,-22,63,-20,53,-16,45,5,24,14],ink,2.5);
+    stroke(wheat,2,26,4,41,-5,51,-20);
+    oval(ink,0,27,27,5);
+    polygon('#385164',[-25,25,-34,14,-31,-5,-18,-18,16,-18,31,-6,34,14,23,26,3,28],ink,2.5);
+    polygon(ink,[-14,-11,10,-14,27,-5,31,16,16,24,-5,25,10,15,8,-2]);
+    stroke(wheat,3,-24,15,-24,0,-15,-11);
+    stroke(ivory,1,-31,15,-30,-5,-20,-15);
+    stroke(earth,2,-29,19,-5,22,13,22);
+    oval(blue,0,-18,22,5,ink);
+    oval(ink,0,-23,6,5);stroke(ivory,1,-13,-19,-9,-20);
+    g.restore();
+    place(-12,-59,.6);bowl(0,-23);g.restore();
+  }
+  function windbreak(){
+    place(-27,0);hook();g.restore();
+    place(-39,2,-.81,.85);reeds(869,true);g.restore();
+    place(30,4,.59);reeds(146,true);g.restore();
+    polygon(mist,[-85,-10,-52,-19,-43,-17,-33,-23,-14,-15,18,-23,71,-4,43,1,-51,0],ink,1.5);
+    stroke(ivory,2,-72,-13,-54,-19,-38,-17,-33,-22,-10,-14);
+  }
+  function lantern(){
+    stroke(ink,3,0,0,-20,28,-15,70,15,70,20,28,0,0);
+    polygon('#844023',[-20,27,-14,14,-6,13,-5,9,5,9,6,13,14,14,20,27],ink,2);
+    stroke(wheat,2,-18,25,-12,15,-7,14,7,14);
+    polygon('#e57a2f',[-16,26,-12,65,12,65,16,26],ink,2);
+    polygon('#ffcf6d',[-10,29,10,29,12,59,6,63,-7,62,-12,55]);
+    polygon(ivory,[0,60,-7,54,-2,44,1,35,5,46,7,55]);
+    stroke(umber,1,-12,27,12,63);stroke(umber,1,12,27,-12,63);
+    polygon(umber,[-19,73,-15,64,15,64,19,73],ink,2.5);
+    stroke(wheat,2,-13,66,13,66);
+  }
+  function sapling(){
+    const rng=random(85);
+    polygon(umber,[-27,0,-35,-53,-22,-169,-19,-201,-11,-141,-19,-77,-7,-5],ink,3);
+    stroke(mist,2,-22,-8,-28,-48,-22,-109,-22,-149);
+    for(let i=0;i<6;i++){
+      const y=-186+i*20,x=-19-i*1.5;
+      for(let dir of [-1,1]){
+        place(x,y,dir*(.5+i*.13),.7);
+        const l=i===5?54:43+rng()*14;
+        stroke(ink,6,-2,0,l,23,l+14,30);
+        for(let n=0;n<24;n++){
+          const a=rng()*l,b=a*.42;
+          polygon(n%3===0?blue:ink,[a,b,a+7,b-18*rng(),a+26*rng(),b+26*rng(),a+2,b+6]);
+        }
+        stroke(mist,4,1,-5,12,-10,27,0,l*.88,4,l+6,16);
+        stroke(snow(true),1.6,-2,-7,12,-11,38,1,l+3,10);
+        g.restore();
+      }
+    }
+    stroke(ink,7,-30,-46,26,-85,42,-116);
+    stroke(mist,2,-31,-49,24,-87,43,-118);
+    stroke(wheat,1.5,-12,-19,-23,-65,-20,-98);
+    polygon(mist,[-69,0,-29,-9,-16,-6,1,-12,41,-4,53,2,-9,0]);
+  }
+  function signpost(){
+    polygon(umber,[-6,0,3,-188,15,-185,10,-2],ink,2);
+    stroke(wheat,2,5,-2,11,-176);
+    for(let i=0;i<3;i++)stroke(mist,2,0,-181+i*17,15,-182+i*17);
+    polygon('#cc8849',[-95,-94,-51,-118,76,-111,72,-58,-50,-66],ink,3.2);
+    stroke(mist,4,-91,-96,-53,-119,-20,-121,-4,-117,49,-116,75,-113);
+    stroke(wheat,2,-49,-113,61,-108);
+    stroke(umber,2.5,-46,-70,43,-67,67,-71);
+    for(let x of [-52,62])oval(ink,x,-90,3,3);
+    stroke(ink,3,-64,-102,-82,-93,-64,-83);
+    place(8,-87);g.rotate(.04);
+    g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 29px KaiTi,STKaiti,serif';g.fillText('救护站',0,0,95);
+    g.restore();
+    place(-18,0,-.55,.48);reeds(85,true);g.restore();
+  }
+  // 每张版仅烘焙固定部分，风灯摆动、布角翻卷和蒸汽按场景时间绘制。
+  for(const [kind,[height,draw]] of Object.entries(sites)){
+    const night=['tea','pine','wick','sign'].includes(kind);
+    register('site-'+kind,-112,-height-6,224,height+22,()=>{
+      oval('#182938b8',-6,3,98,8);draw();
+      const rng=random(height);
+      for(let i=0;i<46;i++){
+        const x=rng()*180-96,y=rng()*7-2;
+        stroke(i%3===0?ink:snow(night),.6+2.4*rng(),x,y,x+rng()*16,y-1);
+      }
+    });
+  }
+  register('oil-lamp',-24,-3,48,82,lantern);
+  register('steam',-24,-24,48,48,()=>light(24,'255,244,226',.63));
+
+  function vapor(x,y,t,size) {
+    for(let n=0;n<2;n++){
+      const a=t*2+n*3;
+      place(x-10+n*19,y,size);
+      g.beginPath();g.moveTo(0,0);
+      g.bezierCurveTo(8*sin(a),-15,-22,-22,10*sin(a),-37);
+      g.bezierCurveTo(8,-53,-30,-58,-23+8*cos(a),-74);
+      g.globalAlpha*=.32+.12*sin(a);
+      g.strokeStyle='#755640';g.lineWidth=4;g.stroke();
+      g.strokeStyle=ivory;g.lineWidth=3;g.stroke();
+      g.restore();
+    }
+    for(let i=0;i<15;i++) {
+      const a=(i/15+t*.43)%1;
+      const dx=a*(32+15*sin(t*1.8+a*8));
+      place(x-size*dx,y-size*83*a,size*(.39+.75*a));
+      g.globalAlpha*=.81*(1-a);
+      print('steam');g.restore();
+    }
+  }
+  function cloth(t,white){
+    const a=5*sin(t*3.2),b=7*sin(t*3.2-2),h=white?34:21;
+    polygon(white?ivory:'#dd3316',[0,0,19,-3+a,49,2+b,76,5-a,70,11-a,78,h-a,51,h-2+b,22,h-3+a,0,h],white?blue:'#5d1b1c',2);
+    polygon(white?mist:'#972114',[0,h*.5,20,h-8+a,43,h-13+b,62,h-6,34,h-4+b,19,h-4+a,0,h-2]);
+    stroke(white?snow(true):'#fe8546',2,4,3,22,a,48,5+b,73,7-a);
+    if(!white)for(let i=0;i<5;i++)stroke('#f05528',2,73,3+i*4-a,87-i%2*5,7+i*4-a);
+  }
+  function passingSites(s,t){
+    if(!s.landmarks)return;
+    for(const {kind,at,seen} of s.landmarks){
+      const x=siteX(s,at);
+      if(x< -145||x>W+145)continue;
+      place(x,verge);print('site-'+kind);
+      if(kind==='sew'){
+        const u=sin(t*4)*5;
+        g.beginPath();g.moveTo(23,-94);g.bezierCurveTo(48,-89,37,-49,61,-57);
+        g.bezierCurveTo(92,-63,62+u,-31,76+u,-15);
+        g.strokeStyle='#821b12';g.lineWidth=4;g.stroke();
+        g.strokeStyle='#ff4518';g.lineWidth=2;g.stroke();
+      }else if(kind==='tea'||kind==='wick'){
+        const tea=kind==='tea';
+        if(tea)vapor(86,-108,t,.64);
+        place(tea?-19:23,-157);
+        g.rotate(.081*sin(t*2.5)+.018*sin(t*4.3));
+        print('oil-lamp');
+        g.globalAlpha*=.93+.06*sin(t*8);
+        print('lantern',0,44);g.restore();
+      }else if(kind==='stove'){
+        for(let i=-1;i<=1;i++){
+          const h=21+8*sin(t*6+i*7);
+          place(i*10,-7);
+          polygon('#f45c1a',[-6,0,-9,-9,0,-h,7,-8,4,1]);
+          polygon('#ffdf77',[-4,0,-3,-9,3,-h*.77,4,1]);
+          g.restore();
+        }
+        place(-3,-14,.82,.62);print('lantern');g.restore();
+        vapor(-5,-84,t,1.18);
+      }else if(kind==='bowls')vapor(-24,-106,t,.58);
+      else if(kind==='pine'){
+        place(25,-91);g.rotate(.48);cloth(t+1,false);g.restore();
+        place(22,-92);cloth(t,false);g.restore();
+      }else if(kind==='sign'){
+        if(!seen){
+          polygon('#c4d3d5',[-59,-114,71,-111,69,-64,41,-69,25,-65,4,-71,-29,-69,-60,-76]);
+          polygon(ivory,[-66,-111,-50,-120,-3,-116,26,-119,72,-112,67,-85,40,-92,8,-84,-21,-89,-41,-86,-61,-94]);
+        }
+        place(8,-181,-1,1);cloth(t,true);g.restore();
+      }
+      g.restore();
+    }
+  }
+
   function tracks(night) {
     const rng=random(665);
     for (const y of [616,666]) {
@@ -350,7 +639,7 @@
     }
   }
 
-  function landscape(img,img2,back,d,t) {
+  function landscape(img,img2,back,d,t,surveying) {
     const sign=back?1:-1, slide=sign*d*W/length;
     const seam=back?slide:W+slide;
     const roadStart=back?604:598;
@@ -371,7 +660,7 @@
       g.globalAlpha*=min(1,d/105,(length-d)/105);
       print('tree'+back);g.restore();
     }
-    strip(img,sign*d,roadStart,689,'track'+back);
+    strip(img,sign*d,roadStart,689,surveying?null:'track'+back);
     const close=sign*d*1.18;
     strip(img,close,689,H);
     const edge=close-W*trunc(close/W);
@@ -389,11 +678,13 @@
     for(let i=0;i<markers.length;i++){
       const x=offset+markers[i];
       if(x<-105||x>W+105)continue;
+      if(s.landmarks?.some(mark=>abs(siteX(s,mark.at)-x)<195))continue;
       place(x,597,i%3===1?-.8:.93,i%2?.88:1);
       flag(t,back,i%3,storm);
       print('mark'+back);
       g.restore();
     }
+    passingSites(s,t);
     for(const ob of hazards){
       const x=offset+ob.x;
       if(x<-151||x>W+151)continue;
@@ -494,10 +785,21 @@
   }
 
   window.paintRoad=(ctx,img,s,img2)=>{
-    const {back=false,d=0,v=0,rough=0,hurt=0,assist=false,detour=false,
+    const {back=false,v=0,rough=0,hurt=0,assist=false,detour=false,
       boards=0,t=0,lane=.32,storm=0}=s;
+    const surveying=Number.isFinite(s.survey), d=surveying?s.survey:(s.d??0);
     const pos=back?length-d:d, axle=back?980:460;
     const offset=axle-pos, sign=back?-1:1, scale=1.085+.105*lane;
+    g=ctx;g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
+    g.lineJoin='round';g.lineCap='round';g.imageSmoothingEnabled=true;
+    landscape(img,img2,back,d,t,surveying);
+    route(s,offset,back,t,storm);
+    if(surveying){
+      foreground(back,offset);
+      snowDrift(back,d,t,storm);
+      g.restore();g=null;
+      return;
+    }
     const f=advance(s,d,t,v,scale,rough);
     const dx=abs(pos-ditch), edge=max(0,1-dx/235);
     const muddy=boards<3&&!detour&&dx<209;
@@ -506,10 +808,6 @@
     const jolt=impact*(sin(pos*.113)*3.8-2.7+2.1*sin(pos*.219));
     const tilt=impact*(.041*sin(pos*.097)+.032*sin(pos*.044))+.008*v*sin(d*.027);
     const ground=laneY(lane)+grade;
-    g=ctx;g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
-    g.lineJoin='round';g.lineCap='round';g.imageSmoothingEnabled=true;
-    landscape(img,img2,back,d,t);
-    route(s,offset,back,t,storm);
     place(axle,ground,sign,1);
     print('trail');
     place(0,0,1,.145);print('tracklight');g.restore();
