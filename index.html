@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>淮海车辙 · 去时送粮，回时送你</title>
-  <meta name="description" content="一九四八年冬，淮海支前路。推起独轮车，走一趟送粮与护送伤员的来回。">
+  <meta name="description" content="一九四八年冬。走进槐树庄，借一盏灯。白天推车送粮，夜里踏着车辙去接走散的担架队。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23a32a18' cx='16' cy='16' r='16'/%3E%3Cpath stroke='%23ffe5bc' stroke-width='2' fill='none' d='M5 16a11 11 0 1 0 22 0a11 11 0 1 0-22 0M16 5v22M5 16h22M8 8l16 16M8 24 24 8'/%3E%3C/svg%3E">
   <style>
 :root {
@@ -28,6 +28,7 @@ i,svg { display:block; pointer-events:none }
 .dark { background:var(--ink) }
 nav {z-index:4; position:absolute; right:38px; top:35px; display:flex; gap:16px }
 nav button { width:52px;height:52px;border:1px solid #fff0cf88;border-radius:50%;background:#12232dec;color:var(--ivory) }
+#replay {width:113px;gap:8px;font-size:22px;border-radius:28px}
 #stage.boot button {visibility:hidden}
 .date,.motto,.chapter,section h2,.story,#instruction,#loadHint,#trace p {display:flex;align-items:center;position:absolute;font-weight:bold}
 .date { left:48px;top:46px;height:34px;font-size:23px;letter-spacing:5px }
@@ -193,6 +194,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
 #ledgerBtn {width:159px;border-radius:26px;gap:10px;font-size:22px;letter-spacing:1px}
 #ledgerBtn:disabled {opacity:.5;pointer-events:none}
 #ledger {position:absolute;inset:0;background:#07141ed6;z-index:9;animation:show .2s}
+#craftLayer {position:absolute;inset:0;z-index:9}
 #look {position:absolute;top:111px;left:44px;width:171px;height:56px;font-size:23px;letter-spacing:2px}
 #site {position:absolute;left:0;top:0;flex-direction:column;gap:13px;height:95px;width:213px;will-change:transform;color:var(--ivory);animation:show .3s}
 #site span {background:#a62c1a;clip-path:var(--cut);padding:14px 24px;font-size:24px;text-shadow:1px 1px 2px #371713;white-space:nowrap}
@@ -263,10 +265,11 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
         <button class="brush dark" id="mitt">带上棉套</button>
       </div>
     </section>
+    <section id="village" hidden aria-label="槐树庄"></section>
     <section id="load" hidden aria-label="第一章 装车">
       <p class="chapter">第一章　村口</p>
       <h2>装车</h2>
-      <p class="story">六户人家，凑齐这一车米。</p>
+      <p class="story">乡亲们凑齐了这一车米。</p>
       <p id="instruction">六袋粮，两侧各装四十五斤。</p>
       <div id="beam"><span></span></div>
       <div id="cargo"></div>
@@ -356,6 +359,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
       <button id="letter" hidden>方禾的信<svg width="40" height="30" viewBox="0 0 40 30" fill="none" stroke="#a02716" stroke-width="3" aria-hidden="true"><path d="M2 2h36v26H2zM2 3l18 15L38 3M2 27l13-13M38 27L25 14"/></svg></button>
     </section>
     <nav aria-label="游戏设置">
+      <button id="replay" hidden aria-label="重听这句对白" title="重听这句对白"><i data-icon="replay"></i>重听</button>
       <button id="ledgerBtn" hidden aria-label="翻开沿途见闻（J）"><i data-icon="book"></i><span></span></button>
       <button id="soundBtn" aria-label="关闭声音"></button>
       <button id="full" aria-label="全屏"></button>
@@ -364,6 +368,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     <p id="toast" role="status" hidden></p>
   </div>
   <div id="ledger" hidden tabindex="-1" role="dialog" aria-label="沿途见闻" aria-modal="true"></div>
+  <div id="craftLayer" hidden tabindex="-1" role="dialog" aria-label="帮乡亲搭把手" aria-modal="true"></div>
   <div id="overlay" hidden>
     <article role="dialog" aria-modal="true" aria-labelledby="question" aria-describedby="description">
       <h2 id="question"></h2>
@@ -763,6 +768,11 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
   }
 
   const effects = {
+    footstep(t) {
+      const side=vary(-.13,.13);
+      burst(t,.17,vary(155,215),.20,side);
+      burst(t+.023,.23,vary(720,1220),location==='back'?.103:.054,side);
+    },
     thread(t) {
       // 穿针、拉线和绷紧时的一声轻响。
       burst(t,.08,2210,.101,-.17);
@@ -818,7 +828,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
   function fx(name) {
     if (!ctx || paused || muted || !Object.hasOwn(effects, name)) return;
     const now = ctx.currentTime;
-    const wait = name==='tap' ? .046 : name==='discover'||name==='reply' ? .88 : .14;
+    const wait = name==='tap' ? .046 : name==='footstep' ? .19 : name==='discover'||name==='reply' ? .88 : .14;
     if (now-last[name]<wait) return;
     last[name] = now;
     effects[name](now);
@@ -833,11 +843,40 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     }
   }
 
+  // 仅在进入对应场景时读取本地音轨。对话可重听，环境声随夜路循环。
+  let speech, winter, speaking=false;
+  function level(){
+    if(ctx)master.gain.setTargetAtTime(muted||paused?0:speaking?.29:.82,ctx.currentTime,.09);
+  }
+  function media(track){
+    if(!track||track.ended)return;
+    if(muted||paused||document.hidden)track.pause();
+    else if(track.paused)track.play().catch(()=>{});
+  }
+  function voice(name){
+    if(speech)speech.pause();
+    speech=null;speaking=false;level();
+    if(!name)return;
+    const clip=speech=new Audio('voice/'+name+'.mp3');
+    clip.volume=.94;
+    clip.onplaying=()=>{if(clip===speech){speaking=true;level()}};
+    clip.onended=clip.onerror=clip.onwaiting=()=>{if(clip===speech){speaking=false;level()}};
+    media(clip);
+  }
+  function night(on){
+    if(winter)winter.pause();
+    winter=null;
+    if(!on)return;
+    winter=new Audio('ambience/night.mp3');
+    winter.loop=true;winter.volume=.49;
+    media(winter);
+  }
   function sync() {
+    media(speech);media(winter);
     if (!ctx) return;
     const off = muted || paused;
     clearTimeout(sleeping);
-    master.gain.setTargetAtTime(off ? 0 : .82, ctx.currentTime, off ? .018 : .065);
+    master.gain.setTargetAtTime(off ? 0 : speaking ? .29 : .82, ctx.currentTime, off ? .018 : .065);
     if (off) sleeping = setTimeout(() => ctx.suspend().catch(() => {}), 135);
     else if (ctx.state !== 'running') ctx.resume().catch(() => {});
     syncClock();
@@ -858,7 +897,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
       distance = Number.isFinite(d) ? d : null;
     },
     weather(value) { storm = clamp(value); },
-    fx, landmark,
+    fx, landmark, voice, night,
     mute(value) { if (muted !== !!value) { muted = !!value; sync(); } },
     pause(value) { if (paused !== !!value) { paused = !!value; sync(); } }
   };
@@ -872,7 +911,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
   const stage = $('stage'), play = $('play'), sound = window.sound;
   const art = {}, requests = new Map();
   const group=id=> id==='load' ? ['load','bag'] : ['out','back'].includes(id) ? [id,id+'2'] : [id];
-  const scripts={out:['cart','road','story'],back:['cart','road','story'],work:['bridge'],pantry:['pantry'],map:['map']};
+  const scripts={day:['figures','village'],night:['figures','village'],out:['cart','road','story'],back:['cart','road','story'],work:['bridge'],pantry:['pantry'],map:['map']};
   // 同一资源只发一个请求。失败后释放条目，重试时可重新下载。
   function once(path,load){
     if(!requests.has(path)){
@@ -885,7 +924,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     return requests.get(path);
   }
   function script(name){
-    const path=name+'.js?v='+(['cart','bridge','map'].includes(name)?2:4);
+    const path=name+'.js?v='+(['cart','bridge','map'].includes(name)?2:['figures','village','crafts'].includes(name)?5:4);
     return once(path,()=>new Promise(resolve=>{
       const el=document.createElement('script');
       el.src=path;
@@ -917,6 +956,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     return (await Promise.all(jobs)).every(Boolean);
   }
   const icons = {
+    replay:'M3 10a9 9 0 1 1 2 8M3 4v6h6M11 9l5 3-5 3Z',
     sound:'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
     silent:'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6',
     expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
@@ -934,14 +974,21 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
   }
   let muted=false, scene='cover', modal='', pending=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let s=null, last=0, toastTimer, journey, resume, task, afterDialog;
+  let s=null, last=0, toastTimer, journey, resume, task, afterDialog, village;
   const saveKey='huaihai.journey.v2';
-  const chapters={load:'村口装车',out:'运粮上路',pantry:'粮站灶房',station:'粮站托付',map:'灯下认路',back:'夜路护送',rescue:'救护站',reunion:'回到槐树庄',end:'万千车辙'};
+  const chapters={day:'槐树庄的清晨',load:'村口装车',out:'运粮上路',pantry:'粮站灶房',station:'粮站托付',map:'灯下认路',back:'夜路护送',rescue:'救护站',night:'雪夜引路',reunion:'回到槐树庄',end:'万千车辙'};
   const currentStory=()=>({item:'rope',used:false,friend:false,boards:0,path:'',method:'',bumps:0,steady:0,
-    sew:false,patched:false,bowls:'',stove:false,pantry:0,soup:'',talk:'',tea:'',signal:false,sign:false});
+    sew:false,patched:false,bowls:'',stove:false,pantry:0,soup:'',talk:'',tea:'',signal:false,sign:false,
+    jobs:0,clues:0,mark:'',escort:false,settled:false,foundHe:false,light:100,vx:0,vy:0,stops:0,axle:false});
   // 兼容初版的途中存档，仅接收游戏确实写入过的字段。
   function readStory(j){
     const out=currentStory();
+    for(const [key,max] of Object.entries({jobs:6,clues:7,light:100,vx:1672,vy:941,stops:99})){
+      if(Number.isInteger(j[key])&&j[key]>=0&&j[key]<=max)out[key]=j[key];
+    }
+    for(const key of ['escort','foundHe','axle'])out[key]=j[key]===true;
+    out.settled=out.escort&&j.settled===true;
+    if(out.clues===7&&['village','bowl'].includes(j.mark))out.mark=j.mark;
     for(const k of ['item','used','friend','boards','path','method','bumps','steady'])out[k]=j[k];
     for(const k of ['sew','patched','stove','signal','sign'])out[k]=j[k]===true;
     if(Number.isInteger(j.pantry)&&j.pantry>=0&&j.pantry<=15)out.pantry=j.pantry;
@@ -992,7 +1039,15 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     $('toast').textContent=str; $('toast').hidden=false;
     toastTimer=setTimeout(()=>$('toast').hidden=true,2300);
   }
+  let currentLine='';
+  function speak(name=''){
+    currentLine=name;
+    $('replay').hidden=!name||muted;
+    sound.voice(name);
+  }
+  $('replay').onclick=()=>speak(currentLine);
   function audioState() {
+    $('replay').hidden=!currentLine||muted;
     sound.mute(muted);
     setting('soundBtn',muted?'silent':'sound',muted?'开启声音':'关闭声音');
   }
@@ -1041,7 +1096,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
 
   function book(page=0) {
     const notes=[
-      ['一辆车，两趟路','一九四八年冬，淮海战役期间，乡亲们用独轮车送粮，又把伤员接回后方。\n\n你叫小川。娘拿红线补过一只米袋，随上一车出了村。今天，你要替她问问，那一袋米有没有送到。'],
+      ['一辆车，两趟路','一九四八年冬，淮海战役期间，乡亲们用独轮车送粮，又把伤员接回后方。\n\n你叫小川。今天替娘打听上一趟那袋米的下落。进村后，点地面或按方向键走动。白天帮过的乡亲，夜里会为你留灯。'],
       ['推车人的手艺','把六袋粮分到车轮两侧，左右等重才能出发。按住推车，松开减速。看清路面，遇到碎石和薄冰可慢行，横在路上的断枝要换辙。\n\n键盘用空格推车，↑ ↓ 换辙，Shift 慢行。手机可点路面换辙。遇到费力的地方，等红针进入亮处再用力。'],
       ['竹竿上的地名','支前民工唐和恩走过一个地方，就在随身的竹竿上刻下地名。他用这样一根竹竿，记下了八十八个村镇。\n\n支前与竹竿的故事见江苏省档案馆提供的史料。主角、对白、路线与关卡为艺术创作。']
     ];
@@ -1065,7 +1120,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     clearTimeout(delay);$('curtain').hidden=true;
     if(!ok.every(Boolean)){closePanel();toast('手记尚未载入，请再试一次');return}
     const goals={
-      load:'六户凑了九十斤粮。装平车，替娘问问上一袋米的下落。',
+      load:'乡亲们凑了九十斤粮。装平车，替娘问问上一袋米的下落。',
       out:'去粮站找三针红线。点路边标记停步，或驻足回望已走过的路。',
       pantry:'看看收粮簿和米袋。灶上那锅粥还热着，谁没吃上？',
       station:'给方禾铺好车板，记住他想带给娘的话。',
@@ -1082,7 +1137,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
   function pause() {
     if(modal||pending||scene==='cover'||scene==='end')return;
     const help=task?'等红针进入浅色区域再按空格或点红色按钮。每次没对上都会放宽一点。':
-      isRoad()?'空格推车，Shift 慢行，按 ↑ ↓ 换道。点路旁的红色标记或按 E 寻访。按 R 回望已走过的路，按 J 翻开见闻。':'回到封面后，可从最近的路段或章节开头继续。';
+      village?village.help():isRoad()?'空格推车，Shift 慢行，按 ↑ ↓ 换道。点路旁的红色标记或按 E 寻访。按 R 回望已走过的路，按 J 翻开见闻。':'回到封面后，可从最近的路段或章节开头继续。';
     panel('pause','歇一歇',help,[['继续赶路'],['回到封面',()=>go('cover')]]);
   }
   $('pause').onclick=pause;
@@ -1098,17 +1153,18 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
 
   // 先取下一关必需的脚本和轻量图。所有章节共用一个高清下载队列，
   // 连续点过几幕时跳过旧场景，避免几个大文件一起挤占带宽。
-  const upcoming={cover:['prologue'],prologue:['load'],load:['out'],out:['help','work','pantry'],work:['out'],pantry:['station'],station:['map'],map:['back'],back:['rescue'],rescue:['reunion'],reunion:['end']};
+  const upcoming={cover:['prologue'],prologue:['day'],day:['load'],load:['out'],out:['help','work','pantry'],work:['out'],pantry:['station'],station:['map'],map:['back'],back:['rescue'],rescue:['night'],night:['reunion'],reunion:['end']};
   let generation=0, background=Promise.resolve();
   async function prepare(id){
     const turn=++generation;
     const next=id==='cover'&&resume?[resume.id]:upcoming[id]||[];
     const jobs=next.map(target=>[target,preload(target)]);
     if(id==='load'||isRoad())script('ledger');
+    if(id==='day')script('crafts');
     const nav=performance.getEntriesByType('navigation')[0];
     const slow=nav&&nav.responseEnd-nav.responseStart>1000;
-    // 序章在首页内。下载首页正文已超过一秒时，提前备好装车的两张小图。
-    if(slow&&id==='cover'&&!resume)await preload('load');
+    // 序章在首页内。慢网下提前备好清晨的村庄。
+    if(slow&&id==='cover'&&!resume)await preload('day');
     for(const [target,ready] of [[id,true],...jobs]){
       if(!await ready)continue;
       if(navigator.connection?.saveData&&target!==id)return;
@@ -1121,7 +1177,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
   }
   async function go(id,d=0){
     if(pending)return;
-    pending=true;cancelInputs();sound.unlock();sound.drive(0,0);
+    pending=true;cancelInputs();sound.unlock();sound.drive(0,0);speak();
     const delay=setTimeout(()=>$('curtain').hidden=false,260);
     const ok=await preload(id)||await preload(id);
     clearTimeout(delay);$('curtain').hidden=true;
@@ -1130,16 +1186,24 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
       panel('error','画卷还未打开','这一章还没载入，请检查网络或离线包是否完整。',[['重试',()=>go(id,d)],['回到封面',()=>go('cover')]]);
       return;
     }
-    cancelInputs();scene=id;task=null;sound.scene(id);sound.weather(0);
+    cancelInputs();village?.destroy();village=null;
+    scene=id;task=null;
+    sound.scene(id==='day'?'load':id==='night'?'back':id);sound.weather(id==='night'?.45:0);
+    sound.night(id==='night');
     $('toast').hidden=$('balance').hidden=true;
     $('road').classList.remove('helping','blocked');
     $('pause').hidden=id==='cover'||id==='end';
     $('ledgerBtn').disabled=false;
-    $('ledgerBtn').hidden=['cover','prologue','work','map'].includes(id);
+    $('ledgerBtn').hidden=['cover','prologue','work','map','day','night'].includes(id);
     if(journey)updateCount();
-    const current=isRoad()?'road':id;
+    const current=isRoad()?'road':id==='day'||id==='night'?'village':id;
     document.querySelectorAll('#play > section').forEach(el=>el.hidden=el.id!==current);
+    if(current==='village'){
+      village=window.startVillage($('village'),{j:journey,night:id==='night',art,xy,toast,panel,reduced,busy,
+        save:()=>save(id),craft:openCraft,finish:()=>{journey.vx=journey.vy=0;go(id==='day'?'load':'reunion')}});
+    }
     if(id==='prologue'){
+      speak('opening');
       $('send').hidden=false;$('pack').hidden=true;
       lines($('parting'),'“小川，上一车那袋米，\n  是娘拿红线补的。\n  你到了粮站，替娘问问，\n  路上漏了没有？”');
     }
@@ -1151,17 +1215,18 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     if(id==='work')window.startBridge($('work'),()=>{
       journey.boards=3;journey.method='bridge';go('out',3851);
     });
-    if(id==='pantry')window.startPantry($('pantry'),journey,()=>go('station'),()=>save('pantry'));
+    if(id==='pantry')window.startPantry($('pantry'),journey,receipt,()=>save('pantry'));
     if(id==='station')initStation();
     if(id==='map')window.startMap($('map'),path=>{
       journey.path=path;go('back');
     });
     if(id==='rescue'){
+      speak('hand');
       afterDialog=0;
       $('stay').innerHTML='坐一会儿'+icon('arrow');
       lines($('hand'),journey.sign?'白旗底下，担架已经等着。\n方禾却不肯松手。\n\n“川哥，你的手也冰凉。”':'担架员掀起门帘。\n方禾却不肯松手。\n\n“川哥，你的手也冰凉。”');
     }
-    if(id==='reunion')homecoming(0);
+    if(id==='reunion'){speak('home');homecoming(0)}
     if(id==='end')initEnd();
     if(chapters[id])save(id,d);
     if(!reduced)$(current).animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'});
@@ -1170,6 +1235,24 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     prepare(id);
   }
   function begin(){journey=currentStory();sound.fx('tap');go('prologue')}
+  function receipt(){
+    if(journey.clues!==7||journey.mark){go('station');return}
+    const sign=mark=>{journey.mark=mark;sound.fx('stamp');go('station')};
+    panel('receipt','第六袋，记在谁名下？','记账员蘸了蘸笔。“前五袋都有名有姓，这一袋，写谁？”\n\n你从怀里掏出两片竹签，拼给他看。十七道刻痕，一只缺口碗。\n\n“那就劳你留个记号。我给你写两份，一份留在粮站，一份捎回庄里。”',[
+      ['写下「槐树庄人」',()=>sign('village')],['照着竹签画只碗',()=>sign('bowl')]
+    ]);
+  }
+  async function openCraft(kind,done){
+    if(busy())return;
+    modal='craft';play.inert=true;
+    const delay=setTimeout(()=>$('curtain').hidden=false,260);
+    const ok=await script('crafts');
+    clearTimeout(delay);$('curtain').hidden=true;
+    if(!ok){closePanel();toast('手艺图还没载入，稍后再试');return}
+    const root=$('craftLayer');root.hidden=false;
+    function leave(){root.hidden=true;root.replaceChildren();closePanel()}
+    window.startCraft(root,kind,()=>{leave();done()},leave);
+  }
   $('start').onclick=()=>{
     if(resume)panel('again','再走一趟？','新的一趟会替换上次留下的行程。',[['接着上次走',restore],['重新出发',begin]]);
     else begin();
@@ -1179,24 +1262,30 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
   $('again').onclick=begin;
   $('home').onclick=()=>go('cover');
   $('send').onclick=()=>{
+    speak();
     sound.fx('cloth');$('send').hidden=true;
     lines($('parting'),'“三针红线，认得出来。”\n你搓了搓冻僵的手。\n麻绳能兜住粮袋，\n棉套能给回程的车垫底。');
     $('pack').hidden=false;
   };
   for(const key of ['rope','mitt'])$(key).onclick=()=>{
-    journey.item=key;sound.fx(key==='rope'?'rope':'cloth');go('load');
+    journey.item=key;sound.fx(key==='rope'?'rope':'cloth');go('day');
   };
   $('stay').onclick=()=>{
     if(afterDialog++===0){
+      speak('reply');
       sound.fx('cloth');
       lines($('hand'),(journey.friend?'老周替你把车推到门外。':'门外又来了一队送粮车。')+'\n方禾把手拢在你手上。\n\n“替我告诉大娘，\n  那三针，连一粒都没漏。”');
-      $('stay').innerHTML='把话带回家'+icon('arrow');
-    }else go('reunion');
+      $('stay').innerHTML='听听门外的喊声'+icon('arrow');
+    }else if(afterDialog===2){
+      speak();
+      lines($('hand'),'“小川，起风了！\n  还有一副担架没进庄。\n  你熟路，快接他们一程！”\n\n你接过一盏马灯。');
+      $('stay').innerHTML='提灯去接应'+icon('arrow');
+    }else go('night');
   };
   function homecoming(page){
     const j=journey;
     const story=[
-      '到家时，灶火还没熄。\n娘端来一碗小米粥。\n\n“小川，问着了？”',
+      '到家时，灶火还没熄。\n娘端来一碗小米粥。\n\n“小川，那袋米的事，\n  问清楚了吗？”',
       '“问着了，一粒也没漏。\n  掌勺的叫方禾。\n  昨夜我推他去的救护站，\n  这话，是他托我捎的。”',
       j.talk==='family'?'“他娘也给他织了条围巾。\n  他怕弄脏，舍不得戴。”\n娘瞧着你围巾上的泥点。\n\n“回去告诉他，能洗。”':
         '“他说第一碗给了推车的，\n  第二碗给了抬担架的。\n  等轮到他，只剩锅巴。”\n\n“那他吃上粥了么？”',
@@ -1204,13 +1293,14 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
         j.soup==='crew'?'“我给接班的留了碗粥。\n  那人又分了一半给他。”\n\n娘拿过一只碗。\n“咱们也一人一半。”':
         j.tea==='warm'?'“路上他喝了口热水，\n  说是尝着了家里的甜味。”\n\n“下趟，给他带点炒米。”':
         '你摇摇头。屋里静了一会。\n娘把灶上的锅盖揭开。\n\n“下趟，咱给他带一份。”',
-      j.sign&&j.signal?'天刚亮，门外就有人问路。\n“沿着我们留下的记号走，\n  白旗底下有人接。”\n\n你伸手接过另一副车把。':
-        '门响了。六户乡亲又来了。\n娘扯下一截红线，抬起头。\n\n“小川，这次你来缝？”'
+      j.clues===7&&j.foundHe?'何伯来还借走的那只碗。\n娘往里舀一勺粥。\n\n“这一碗，算谁家的？”\n“咱们庄的。”':j.foundHe?'窗外有人敲门。\n昨夜领回来的何伯，\n又挑着两桶热水来了。\n\n“谁还要赶路？灌一壶！”':j.sign&&j.signal?'天刚亮，门外就有人问路。\n“沿着我们留下的记号走，\n  白旗底下有人接。”\n\n你伸手接过另一副车把。':
+        '门响了。乡亲们又来了。\n娘扯下一截红线，抬起头。\n\n“小川，这次你来缝？”'
     ];
     if(page===3&&j.talk==='family')page=4;
     lines($('tableWords'),story[page]);
     $('tell').innerHTML=['把口信带给娘','再说说方禾',j.talk==='family'?'听见敲门声':'回答娘','听见敲门声','再推一程'][page]+icon('arrow');
     $('tell').onclick=()=>{
+      speak();
       sound.fx(page===0?'reply':page===3?'thread':'page');
       if(page===4)go('end');else homecoming(page+1);
     };
@@ -1311,6 +1401,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     for(const key of ['drive','slow'])$(key).classList.toggle('pressed',key===mode);
   }
   function cancelInputs(){
+    village?.halt();
     inputs.clear();readInput();stopDrag();traceStart=null;
     if(s)s.v=0;
     sound.drive(0,0);
@@ -1576,7 +1667,10 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
       if(s.d>3050&&s.d<3220)say('answer',journey.talk==='family'?'“我娘织的围巾，还压在铺盖底下呢。”':'“锅底那层焦黄的米，最香。”');
       if(s.d>5160&&s.d<5600)say('hometown','“听见这轮子响，我就想起我娘那辆车了。”');
       if(s.d>6050&&s.d<6200&&journey.bowls==='share')say('straw','老人还在守着那片冰。你俩摸黑打了声招呼。');
-      if(s.d>6760&&s.d<6900)say('mother','“川哥，能替我给你娘捎句话吗？”');
+      if(s.d>6760&&s.d<6900&&!s.said.has('mother')){
+        say('mother','“川哥，能替我给你娘捎句话吗？”',4.5);
+        sound.voice('request');
+      }
       if(s.d>7660)say('light','“醒醒。你瞧，那盏灯是来接咱的。”');
     }
   }
@@ -1589,6 +1683,9 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
       return;
     }
     journey.bumps++;s.streak=0;
+    if(!s.back&&(journey.jobs&2)&&!journey.axle){
+      journey.axle=true;sound.fx('correct');say('axle','木楔咬得牢，轮子越过坑洼，粮袋没动。');return;
+    }
     if(!s.back&&journey.item==='rope'&&!journey.used){
       journey.used=true;feedback('麻绳兜住了松动的粮袋。');sound.fx('rope');return;
     }
@@ -1596,7 +1693,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     if(!s.back&&journey.sew&&!journey.patched&&s.stress>=2){
       journey.patched=true;s.stress=0;sound.fx('thread');say('patch','照着婶子教的三针，你缝牢了裂口。');return;
     }
-    const padding=s.back?Number(journey.item==='mitt')+Number(journey.bowls==='pad')+Number(journey.tea==='warm'):0;
+    const padding=s.back?Number(journey.item==='mitt')+Number(journey.bowls==='pad')+Number(journey.tea==='warm')+Number(!!(journey.jobs&1)):0;
     if(s.stress>=2+padding){
       s.stress=0;s.breaks++;
       if(s.back)timing('护住滑落的棉被','掖好',2,()=>{
@@ -1643,7 +1740,9 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     if(back&&!s.relit&&s.d>=2650){
       s.relit=true;
       if(!grove){
-        timing('风口 · 挡风护灯','拢住灯',3-Number(journey.friend)-Number(journey.tea==='lamp'),()=>{
+        const warm=!!(journey.jobs&4);
+        const efforts=3-Number(journey.friend)-Number(journey.tea==='lamp')-Number(warm);
+        timing(warm?'风口 · 热水暖过手':'风口 · 挡风护灯','拢住灯',Math.max(1,efforts),()=>{
           sound.fx('lantern');save('back',2651);say('lit','灯芯又亮了，照出了雪底下的车辙。');
         });
         return;
@@ -1791,7 +1890,9 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
       j.sign?'我还没进门，就有人喊我的名字。后来才知道，是你先告诉了他们。':
       j.bowls==='share'?'路边铺草的老人托我捎句话。那段冰化了，草底下先冒了青。':
       j.method==='bridge'?'我走着过了你搭的小桥。瞧，这回可没让你推。':j.friend?'老周来过一趟，说那夜合着号子推车，他至今记得你的嗓音。':'我走到那条泥沟边，又折了回来。路上的车辙，一道挨着一道。';
-    const family=j.talk==='family'?'蓝围巾我戴上了，果然，洗洗就干净了。':j.sew?'那只米袋我又补了一遍。照着大娘的针脚，也是三针。':'下回你来，我给你留锅底最脆的那块锅巴。';
+    const family=j.mark==='village'?'上回你在收条上写的“槐树庄人”，我记住了。如今开饭前，我常把这四个字念给大伙听。':
+      j.mark==='bowl'?'你画的缺口碗还在粮站。新来的问我，碗边怎么有十七道杠？我就给他讲你们庄的事。':
+      j.talk==='family'?'蓝围巾我戴上了，果然，洗洗就干净了。':j.sew?'那只米袋我又补了一遍。照着大娘的针脚，也是三针。':'下回你来，我给你留锅底最脆的那块锅巴。';
     sound.fx('page');
     const actions=[['收好信']];
     if(foundCount(j)===6)actions.unshift(['翻到信背',()=>{
@@ -1812,16 +1913,17 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     const ally=journey.friend?'你帮老周推过陷车，他在救护站等你。':'你让出了车辙，身后的人接力推车。';
     const way=journey.path==='grove'?'夜里穿过背风林，树梢替你们挡住了风。':journey.tea==='lamp'?'在风口，茶棚那块布做的灯罩护住了灯芯。':'风口几乎吹熄了油灯。你用手遮住灯芯，护着光过了坡。';
     const reply=journey.talk==='family'?'娘让你告诉方禾，蓝围巾弄脏了也能洗。':'方禾托你带给娘的话，你一字不落地带到了。';
-    panel('journal','这一路，你记得……',supply+'\n'+ally+'\n'+way+'\n'+reply+'\n\n你送到了九十斤粮，平稳走过了'+journey.steady+'处路障。',[['合上行记'],['支前史料',()=>book(2)],['沿途见闻',()=>$('ledgerBtn').click()]]);
+    const home=journey.settled&&journey.foundHe?'送稳担架后，你折回村西。回来的路上，雪地里多了一行脚印。':journey.foundHe?'回村时，何伯一手接过担架，一手还捏着那只缺口碗。':journey.escort?'白天系下灯绳的地方，夜里果然亮着灯。担架队跟着你到了粮场。':'';
+    panel('journal','这一路，你记得……',[supply,ally,way,reply,home].filter(Boolean).join('\n')+'\n\n你送到了九十斤粮，平稳走过了'+journey.steady+'处路障。',[['合上行记'],['支前史料',()=>book(2)],['沿途见闻',()=>$('ledgerBtn').click()]]);
   };
 
   const driveKeys={Space:'drive',ArrowRight:'drive',ArrowLeft:'drive',KeyD:'drive',KeyA:'drive',ShiftLeft:'slow',ShiftRight:'slow'};
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(modal==='ledger')return;
+    if(modal==='ledger'||modal==='craft')return;
     if(!e.repeat)sound.unlock();
     if(e.code==='Escape'){
-      if(['pause','note','journal','letter','found','visit','mend'].includes(modal))closePanel();
+      if(['pause','note','journal','letter','found','visit','mend','vTalk'].includes(modal))closePanel();
       else if(!modal){if(inSurvey())survey(false);else pause()}
       return;
     }
@@ -1833,6 +1935,7 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
       if(e.repeat&&['Space','Enter'].includes(e.code))e.preventDefault();
       return;
     }
+    if(village){village.key(e,true);return}
     if(e.repeat&&['Space','Enter'].includes(e.code)){e.preventDefault();return}
     if(e.code==='KeyJ'&&!e.repeat&&!$('ledgerBtn').hidden){$('ledgerBtn').click();return}
     if(!isRoad())return;
@@ -1856,11 +1959,12 @@ body{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
     if(e.code==='Space'&&e.target.closest('nav,#upper,#lower,#site,#look'))return;
     if(intent){e.preventDefault();if(!e.repeat)press(e.code,intent)}
   });
-  document.addEventListener('keyup',e=>release(e.code));
+  document.addEventListener('keyup',e=>{village?.key(e,false);release(e.code)});
   function frame(now){
     const dt=Math.max(0,Math.min(.10,(now-last)/1000));last=now;
     if(!busy()){
-      if(isRoad()){
+      if(village)village.update(dt);
+      else if(isRoad()){
         // 将长帧拆成小步，高刷新率下保留每一帧的位移，不把里程量化到固定帧率。
         const steps=Math.max(1,Math.ceil(dt*120));
         for(let i=0;i<steps&&!pending&&!modal;i++)stepRoad(dt/steps);
